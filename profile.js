@@ -13,10 +13,18 @@ const profile = {
     { name: 'LinkedIn', handle: '', url: '' },
     { name: 'Bilibili', handle: '', url: '' }
   ],
-  intro: 'I love indie games, especially puzzle games and roguelikes. I’m drawn to small, beautifully crafted games. I play guitar, too.',
+  intro: 'I love indie games, especially puzzle\u00a0games and roguelikes. I’m drawn to small, beautifully crafted games. I play guitar, too.',
   bio: [
-    'I study Digital Media Technology at Beijing University of Technology and expect to graduate in June 2027. I like to sketch puzzles on paper before building playable levels in Godot or Unity.',
-    'From January to February 2026, I worked as a game design intern at Xiamen YongShi. I studied how players buy items in Honor of Kings: Wanxiang Chess. I also designed a gacha system for an auto-battler in which different combinations of symbols determine the reward.'
+    {
+      title: 'Beijing University of Technology', role: 'Digital Media Technology',
+      date: 'Expected Jun 2027',
+      detail: 'I sketch puzzles on paper before building playable levels in Godot or Unity.'
+    },
+    {
+      title: 'Xiamen YongShi', role: 'Game Design Intern',
+      date: 'Jan – Feb 2026',
+      detail: 'I studied how players buy items in Honor of Kings: Wanxiang Chess. I also designed a gacha system for an auto-battler in which different combinations of symbols determine the reward.'
+    }
   ]
 };
 

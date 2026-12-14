@@ -381,7 +381,8 @@ function render() {
       const row = element('div', '', 'experience');
       const heading = element('div', '', 'headline');
       heading.append(element('h3', item.title), element('span', item.date, 'period'));
-      row.append(heading, element('strong', item.role), element('p', item.detail));
+      row.append(heading, element('strong', item.role));
+      if (item.detail) row.append(element('p', item.detail));
       about.append(row);
     }
     showLinks(main.querySelector('#links'), profile.accounts);

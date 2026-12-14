@@ -7,8 +7,7 @@ const chinese = {
   bio: [
     {
       title: '北京工业大学', role: '数字媒体技术',
-      date: '预计 2027 年 6 月毕业',
-      detail: '我常用 Godot 和 Unity 做游戏，喜欢先在纸上画出谜题，再把它做成可以试玩的关卡。'
+      date: '预计 2027 年 6 月毕业'
     },
     {
       title: '厦门勇仕', role: '游戏策划实习生',

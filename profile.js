@@ -17,8 +17,7 @@ const profile = {
   bio: [
     {
       title: 'Beijing University of Technology', role: 'Digital Media Technology',
-      date: 'Expected Jun 2027',
-      detail: 'I sketch puzzles on paper before building playable levels in Godot or Unity.'
+      date: 'Expected Jun 2027'
     },
     {
       title: 'Xiamen YongShi', role: 'Game Design Intern',

@@ -13,7 +13,7 @@ const profile = {
     { name: 'LinkedIn', handle: '', url: '' },
     { name: 'Bilibili', handle: '', url: '' }
   ],
-  intro: 'I love indie games, especially puzzle\u00a0games and roguelikes. I’m drawn to small, beautifully crafted games. I play guitar, too.',
+  intro: 'Passionate about indie games, especially puzzle games and roguelikes. Focused on gameplay design and development, with a knack for quickly turning fun ideas into playable games. Also into playing guitar and starting bands.',
   bio: [
     {
       title: 'Beijing University of Technology', role: 'Digital Media Technology',

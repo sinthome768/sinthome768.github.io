@@ -3,7 +3,7 @@
 // Keep project IDs, dates, tools and external URLs in profile.js.
 const chinese = {
   name: '郭浩谦',
-  intro: '我热爱独立游戏，尤其喜欢解谜和肉鸽。\n我喜欢一切小而美的游戏，也喜欢弹吉他。',
+  intro: '热爱独立游戏，尤其是解谜游戏和肉鸽游戏。\n主要负责玩法设计和游戏开发，擅长把有趣的想法快速做成游戏。\n也喜欢弹吉他、组乐队。',
   bio: [
     {
       title: '北京工业大学', role: '数字媒体技术',

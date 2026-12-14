@@ -540,6 +540,11 @@ a.entry:hover, .address:hover { color: var(--gold); }
   .address { font-size: min(5vw, 1rem); }
   #contact .button { padding-inline: .55em; }
 }
+/* Allow the longer English bio to wrap above the bird. */
+@media (max-width: 540px) {
+  :root:lang(en) { --cover: clamp(656px, 78svh, 720px); }
+  :root:lang(en) .cover { padding-top: 24px; }
+}
 /* Keep the tablet action row clear of the moving bird in the pond. */
 @media (min-width: 470px) and (max-width: 759px) {
   .cover { padding-top: clamp(20px, 3svh, 36px); }

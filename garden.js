@@ -768,14 +768,11 @@
     box(c,phase>0?core:edge,x,y);
   }
 
-  // Reuse the same plants and water colours as the banks. Render these
-  // tiny interior scenes only when their DOM nodes are created.
+  // The contact footer shares the plants and colours of the banks.
   function drawShorelines() {
-    for (const canvas of document.querySelectorAll('[data-shore]')) {
+    for (const canvas of document.querySelectorAll('[data-shore="end"]')) {
       const c=canvas.getContext('2d');
-      const last=canvas.dataset.shore==='end';
-      const y=last ? 15 : 21;
-      const x=last ? 66 : 91;
+      const x=66, y=15;
       c.clearRect(0,0,canvas.width,canvas.height);
       halo(c,x,y-2,15,'#9b366c20');
       for (let i=0;i<46;i++) {
@@ -787,26 +784,9 @@
         box(c,i%3 ? '#194969' : '#327c7f',x+dx-8,y+dy,span);
       }
       c.globalAlpha=1;
-      if (!last) {
-        for(const [u,h,dir] of [[113,9,1],[126,17,-1],[134,12,1],[137,6,-1]])
-          reed(c,u,y,dir,h,false);
-        reed(c,119,y,1,12,true);
-        box(c,'#0c2536',104,y,39,2);
-        box(c,'#255972',113,y,13);
-        box(c,'#143947',129,y,11);
-        box(c,'#1c384f',120,y+4,10);
-        box(c,'#235469',15,y,23);
-        box(c,'#112b46',5,y+2,14);
-        box(c,'#194059',30,y+3,16);
-        lily(c,64,y-2,0,false);
-        mote(c,45,13,false,.95);
-        mote(c,76,6,false,.25);
-        mote(c,134,5,true,.1);
-      } else {
-        mote(c,x-23,8,false,.95);
-        mote(c,x+17,4,true,.95);
-      }
-      lily(c,x,y-2,0,!last);
+      mote(c,x-23,8,false,.95);
+      mote(c,x+17,4,true,.95);
+      lily(c,x,y-2,0,false);
       for(let i=0;i<4;i++){
         c.globalAlpha=.46-i*.09;
         box(c,'#d078ac',x-3+round(3*sin(i*2)),y+2+i*2,7-i);

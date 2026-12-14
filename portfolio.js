@@ -363,7 +363,6 @@ function render() {
     document.title = zh ? chinese.name + ' · 游戏设计与开发' : initialTitle;
     description.content = zh ? '郭浩谦的游戏设计作品集，涵盖解谜游戏、玩法系统和虚拟现实交互。' : initialDescription;
     if (zh) {
-      main.querySelector('.home').setAttribute('aria-label','回到顶部');
       main.querySelector('nav').setAttribute('aria-label','作品集导航');
       main.querySelector('.cover').setAttribute('aria-label','个人简介');
       main.querySelector('.cover h1').textContent = chinese.name;
@@ -392,10 +391,7 @@ function render() {
     (zh ? chinese : profile).intro.split(interests).forEach((part,i) => {
       intro.append(i % 2 ? element('strong', part) : part);
     });
-    const face = main.querySelector('#face');
-    drawPortrait(face);
-    if (zh) face.setAttribute('aria-label', '青年男性的像素头像');
-    else drawName();
+    if (!zh) drawName();
     document.dispatchEvent(new Event('portfolio:render'));
   }
   drawIcons(main);

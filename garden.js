@@ -89,7 +89,8 @@
     scene.reveal=instant ? target : scene.reveal+(target-scene.reveal)*(1-exp(-3.7*dt));
     // A sudden scroll reversal must not sweep the moon through the insect
     // or force it to jerk out of the way. Both share this speed-limited arc.
-    const offset=(1-scene.reveal)*distanceView.radius*3.25;
+    const {horizon,moonY,radius}=distanceView;
+    const offset=(1-scene.reveal)*min(radius*3.25,horizon-moonY+3);
     scene.moonOffset=instant ? offset : scene.moonOffset+clamp(offset-scene.moonOffset,-22*dt,22*dt);
   }
 
@@ -176,7 +177,7 @@
     const moonX=flanked ? W-round(span*.48) : round(W*.826);
     const moonY=horizon-round(min(29,radius*2.65));
     const towerX=flanked ? round(span*.71) : round(W*.16);
-    const towerY=horizon+1;
+    const towerY=flanked ? min(horizon+1,water-85) : horizon+1;
     const haze=layer(), moon=layer(), hills=layer(), wood=layer(), view=layer();
     const previous=seed;
     seed=851;
@@ -196,10 +197,12 @@
         if(flanked)box(haze,ink,W-1-u,y);
       }
     }
-    for(let j=0;j<round(W*.31);j++) {
-      const x=int(0,W-1),y=int(5,horizon-12);
-      if(abs(x-moonX)<radius+3 && y>moonY-radius-3)continue;
-      box(haze,pick(['#162d50','#294265','#426284','#687d95']),x,y);
+    // Keep pinpricks of starlight out of the architecture and lunar path.
+    for(let j=0;j<round(W*.12);j++) {
+      const x=int(4,W-5),y=int(5,horizon-15);
+      if(abs(x-moonX)<radius+6 && y>moonY-radius-6)continue;
+      if(abs(x-towerX)<11 && y>towerY-38)continue;
+      box(haze,pick(['#0e1d35','#152947','#244060']),x,y);
     }
 
     halo(haze,towerX,towerY-18,35,'#5389bb4d');
@@ -211,16 +214,13 @@
       const tone=j<0 ? '#e5d6ad' : j<radius*.55 ? '#d9c59d' : '#bea991';
       box(moon,tone,moonX-half,moonY+j,2*half+1);
     }
-    for(const [dx,dy,w] of [[-.54,-.39,3],[-.45,-.30,4],[-.26,-.20,2],[.22,.27,4],[.14,.36,2]]) {
-      box(moon,'#b59b8159',moonX+round(radius*dx),moonY+round(radius*dy),w);
-    }
-
-    // Broken cloud banks pass across the lower edge of the rising moon.
-    for(const [x,y,w] of [[moonX-25,moonY+6,20],[moonX+2,moonY+11,28],
-                          [towerX-33,towerY-17,24],[towerX+4,towerY-10,19]]) {
-      box(hills,'#4f658768',x,y,w);
-      box(hills,'#374f7394',x+5,y-1,round(w*.6));
-      box(hills,'#7287a14d',x-4,y+2,round(w*.48));
+    // Cloud edges step down in connected runs, clear of the disc's centre.
+    for(const [x,y,w] of [[moonX-radius-16,moonY+round(radius*.59),18],
+                          [moonX+radius-3,moonY+round(radius*.85),20],
+                          [towerX-31,towerY-14,19]]) {
+      box(hills,'#364e706b',x,y,w,2);
+      box(hills,'#4f688866',x+4,y-1,round(w*.6));
+      box(hills,'#597ba067',x+7,y-2,round(w*.28));
     }
     // Two ridgelines, a silhouette of the old bridge, and a close treeline.
     function range(points,ink,lit) {
@@ -229,7 +229,7 @@
         const [a,base]=points[j-1], [b,peak]=points[j];
         const start=round(W*a),end=round(W*b);
         for(let x=start;x<end;x++) {
-          const y=horizon+round(base+(peak-base)*(x-start)/max(1,end-start))+int(-1,1);
+          const y=horizon+round(base+(peak-base)*(x-start)/max(1,end-start)+.7*sin(x*.57));
           box(hills,ink,x,y,1,water-y);
           if(lit && (x<moonX ? peak>base : peak<base)) {
             box(hills,lit,x,y,1,1+abs(y-prev)%3);
@@ -260,34 +260,37 @@
     // Small stone bell tower and the open arches carrying its approach.
     halo(hills,towerX-26,towerY+10,23,'#517f9759');
     const wall='#070e23', rim='#2c4565';
-    for(let x=towerX-7;x>-14;x-=15) {
-      for(let j=0;j<15;j++) {
-        const dx=j-7;
-        const h=abs(dx)>=6 ? 27 : 11-round(Math.sqrt(36-dx*dx));
+    // Each bay has a round intrados, and the two jambs share a pier.
+    for(let x=towerX-7;x>-14;x-=16) {
+      for(let j=0;j<16;j++) {
+        const dx=abs(j-8);
+        const h=dx>=7 ? water-towerY : 11-round(Math.sqrt(49-dx*dx));
         box(wood,wall,x-j,towerY,1,h);
+        if(dx<7)box(wood,'#12223f',x-j,towerY+h-2,1,2);
       }
-      box(wood,rim,x-14,towerY,15);
-      box(wood,'#12223f',x-2,towerY+2,2,22);
+      box(wood,'#142742',x-1,towerY+2,1,water-towerY-2);
+      box(wood,rim,x-15,towerY,16);
     }
-    box(wood,wall,towerX-5,towerY-18,11,26);
-    box(wood,'#162844',towerX+3,towerY-18,2,19);
-    box(wood,wall,towerX-6,towerY-19,13,3);
+    // Centre the cap, chamber, window and sill on one column.
+    box(wood,wall,towerX-5,towerY-18,11,30);
+    box(wood,'#162844',towerX+4,towerY-16,1,11);
+    box(wood,wall,towerX-7,towerY-18,15,2);
     box(wood,rim,towerX-6,towerY-16,13);
-    for(let j=0;j<10;j++) {
-      const dx=floor(j*.63);
-      box(wood,wall,towerX-dx,towerY-29+j,2*dx+1);
-      box(wood,rim,towerX+dx,towerY-29+j);
-    }
-    box(wood,wall,towerX,towerY-32,1,5);
-    box(wood,'#6f7996',towerX,towerY-33);
-    box(wood,'#050c22',towerX-3,towerY-13,7,7);
-    box(wood,'#0a142c',towerX-8,towerY-5,17,7);
-    box(wood,rim,towerX-8,towerY-5,17);
+    const roof=[0,0,1,1,2,3,4,5,7];
+    roof.forEach((dx,j)=>{
+      box(wood,wall,towerX-dx,towerY-27+j,2*dx+1);
+      box(wood,rim,towerX+dx,towerY-27+j);
+    });
+    box(wood,wall,towerX,towerY-31,1,6);
+    box(wood,'#516585',towerX,towerY-31,1,2);
+    box(wood,'#050c22',towerX-3,towerY-13,7,8);
+    box(wood,'#0a142c',towerX-7,towerY-5,15,7);
+    box(wood,rim,towerX-7,towerY-5,15);
     for(let x=0;x<W;x++) {
-      const bluff=clamp(1-abs(x-towerX)/23);
-      const y=horizon+30-round(32*bluff+4*sin(x*.09)+int(0,3));
+      const bluff=clamp((24-abs(x-towerX))/18);
+      const y=horizon+30-round((horizon+27-towerY)*bluff+2*sin(x*.09)+int(0,2));
       box(wood,'#07142a',x,y,1,water-y);
-      if(x%4===0 && abs(x-towerX)>8)pine(wood,x,y+3,int(6,17),'#07142a');
+      if(x%4===0 && abs(x-towerX)>12)pine(wood,x,y+3,int(5,13),'#07142a');
     }
     // Loose silhouettes at the sides frame the open water.
     for(const s of [1,-1]) {
@@ -303,6 +306,23 @@
     shade.addColorStop(0,'#02040e00');
     shade.addColorStop(1,'#02040e');
     box(wood,shade,0,horizon+23,W,water-horizon-23);
+    if(flanked) {
+      // In shallow viewports, let the foot of the viaduct recede into
+      // the forest before a rising crest can touch one of its piers.
+      const end=water-67;
+      if(end<horizon+43) {
+        const start=max(towerY+9,end-18);
+        // Break up the horizontal edge of the haze with a low tree line.
+        for(let x=3;x<span;x+=int(3,6)) {
+          const height=min(end-towerY-7,int(5,12)+round(2*sin(x*.17)));
+          pine(wood,x,end,height,'#050d20');
+        }
+        const shadow=wood.createLinearGradient(0,start,0,end);
+        shadow.addColorStop(0,'#02040e00');
+        shadow.addColorStop(1,'#02040e');
+        box(wood,shadow,0,start,span+2,water-start);
+      }
+    }
     seed=previous;
     return {haze,moon,hills,wood,view,towerX,towerY,moonX,moonY,radius,horizon,level:-1};
   }
@@ -387,79 +407,88 @@
     }
   }
 
-  // The cave is outlined only where the stone catches the blue bounce light.
+  // Work in distance from the bank. Mirror the entire run, including its
+  // thickness, so the underside and mineral highlights share a silhouette.
   function overhang(c,side) {
     const left=side===1;
-    const extent=round(W*(left ? .32 : .24));
-    const tip=round(H*(left ? .14 : .195));
+    const span=flanked?margin:round(W/2);
+    const extent=round(span*(flanked?1:.47));
+    const tip=round(min(H*.16,span*.49));
     const xAt=x=>left ? x : W-1-x;
+    const roots=[];
+    c.save();
+    c.translate(left?0:W,0);
+    c.scale(side,1);
     let prev=tip;
     for(let x=0;x<extent;) {
-      const step=int(3,10), t=x/extent;
-      const y=round(tip*(1-t)**1.4+int(0,3));
-      const at=left?x:W-x-step;
-      box(c,'#010207',at,0,step,y);
-      box(c,'#030713',at,y,step,3);
-      if(rng()>.38)box(c,'#09152a',at,y+2,step);
-      if(y<prev)box(c,'#071126',xAt(x),y,1,prev-y);
-      const tail=round((1-t)**.7*int(2,23));
-      box(c,'#030713',at,y,max(1,step-2),tail);
-      if(tail>7)box(c,'#08132b',xAt(x+1),y+4,1,tail-4);
+      const step=min(int(4,9),extent-x), t=x/extent;
+      const y=round(tip*(1-t)**1.45+int(0,2));
+      box(c,'#010207',x,0,step,y);
+      box(c,'#030713',x,y,step,3);
+      if(y<prev)box(c,'#071126',x,y,1,prev-y);
+      const tail=round((1-t)*int(3,16));
+      const width=max(1,step-2);
+      box(c,'#030713',x,y,width,tail);
+      if(tail>6 && width>=3) {
+        box(c,'#08132b',x+width-1,y+2,1,tail-2);
+        box(c,'#030713',x+1,y+tail,width-2,2);
+      }
+      for(let u=x;u<x+step;u++) roots[u]=y;
       x+=step;
       prev=y;
     }
-    const groups=left ? [[.018,.46],[.099,.328],[.162,.2]] : [[.036,.39],[.137,.256]];
+    c.restore();
+    // Stagger the tips. Avoid overlapping tendrils or floating sections
+    // when a group crosses the lip of a different rock.
+    const groups=flanked ? (left ? [[.11,.39],[.43,.29],[.83,.16]]
+                                : [[.11,.37],[.37,.24],[.78,.21]])
+                         : [[.055,.33],[.22,.19]];
+    let lastX=-6;
     for(const [pos,low] of groups) {
-      const x=round(W*pos);
-      const base=round(tip*(1-x/extent)**1.4);
-      for(let i=0;i<(compact?3:5);i++) {
-        const u=x+i*int(3,5);
-        let end=round(H*low*int(66,104)/100);
-        if(u>extent || (compact && u>W*.17))continue;
-        if((compact && u>W*.065) || u>W*.19)end=min(end,round(H*(.15+rng()*.043)));
-        // Let the closest tendrils slide above the opening as it brightens.
-        const {moonX,moonY,radius,towerX,towerY}=distanceView;
+      const count=compact?3:clamp(round(span*.05),3,6);
+      let u=max(lastX+6,round(pos*span));
+      for(let i=0;i<count;i++,u+=int(4,6)) {
+        if(u>=extent-2)break;
+        const from=roots[u]+1;
+        let end=round(min(H,285)*low*[.76,1,.64,.9,.72,.81][i]);
+        if(!flanked && u>W*.062)end=min(end,round(H*.16));
+        if(end<from+6)continue;
+        const x=xAt(u), {moonX,moonY,radius,towerX,towerY}=distanceView;
         let lift=0;
-        if(flanked && abs(xAt(u)-moonX)<radius+4)lift=max(0,end-moonY+radius-7);
-        if(flanked && abs(xAt(u)-towerX)<10)lift=max(0,end-towerY+24);
-        vines.push({x:xAt(u),from:base,to:end,lift,phase:rng()*6.28,bright:i===1 || (i===3 && pos<.12)});
+        if(flanked && abs(x-moonX)<radius+5)lift=max(0,end-moonY+radius+4);
+        if(flanked && abs(x-towerX)<12)lift=max(0,end-towerY+33);
+        vines.push({x,from,to:end,lift,phase:rng()*2*PI,bright:i===1 || i===3});
+        lastX=u;
       }
     }
   }
 
   function hanging(c,t) {
     for(const v of vines) {
-      const len=v.to-v.from;
-      if(len<4)continue;
-      c.save();
-      c.translate(0,-round(v.lift*smooth(clamp(scene.reveal/.7))));
+      const end=v.to-round(v.lift*smooth(clamp(scene.reveal/.7)));
+      const len=end-v.from;
+      if(len<3)continue;
       const shift=sin(t*.38+v.phase)*1.1;
+      const tone=v.bright?'#0d3645':'#091e34';
+      const gleam=scene.flight/61*len;
       let x=v.x;
-      const tone=v.bright?'#0d3a4a':'#092039';
-      const gleam=(scene.flight/61)*len;
       for(let i=0;i<len;i++) {
-        const u=i/len, y=i+v.from;
-        const next=v.x+round(shift*u*u+.38*cos(v.phase+i*.19));
-        const lit=clamp(1-abs(len-i-gleam)/13)*min(1,gleam/6);
-        const shade=y<H*.16?'#020611':lit>.8?'#277c83':lit>.38?'#155565':tone;
+        const u=i/len, y=i+v.from, remaining=len-i;
+        const next=v.x+round(shift*u*u+.32*sin(v.phase+i*.15));
+        const lit=clamp(1-abs(remaining-gleam)/13)*min(1,gleam/6);
+        const shade=u<.23?'#071526':lit>.8?'#216b76':lit>.38?'#154d60':tone;
         box(c,shade,min(x,next),y,abs(next-x)+1);
         x=next;
-        if((len-i)%7===0 && u>.36) {
-          const s=(len-i)%14===0 ? -1 : 1;
+        if(remaining%8===0 && u>.27) {
+          const s=remaining%16===0 ? -1 : 1;
           box(c,shade,x+s,y-1,1,2);
-          if(v.bright && y>H*.16)box(c,'#1a5965',x+s,y+1);
+          if(v.bright)box(c,lit>.55?'#54aca9':'#1d5966',x,y,1,2);
         }
       }
-      if(v.bright && v.to>H*.17) {
-        const intensity=sin(t*1.2+v.phase);
-        box(c,'#1b6071',x,v.to-4,1,4);
-        box(c,intensity>.2?'#62daca':'#369ba4',x,v.to,1,2);
-        for(let k=0;k<3;k++) {
-          const y=v.to-(k+1)*7;
-          if(y>H*.16)box(c,sin(t*.84+v.phase+k)>.5?'#55b5bd':'#206375',x,y);
-        }
+      if(v.bright && len>=10) {
+        box(c,'#195364',x,end-1,1,2);
+        box(c,sin(t*1.2+v.phase)>.2?'#52b7b2':'#2c828b',x,end+1,1,2);
       }
-      c.restore();
     }
   }
 
@@ -492,33 +521,33 @@
     c.translate(left?0:W,water);
     c.scale(side,1);
     const span=flanked ? round(margin*(left ? .22 : .37)) : round(W*(left ? .095 : .17));
-    const lip=round(H*(left ? .025 : .035));
-    const top=round(H*(left ? .133 : .177));
-    const steps=left ? [[.34,1],[.56,.44],[.82,.12],[1,0]] : [[.34,1],[.48,.82],[.52,.44],[.72,.44],[.75,.08],[1,0]];
+    const height=min(H,240);
+    const lip=round(height*(left ? .025 : .035));
+    const top=round(height*(left ? .133 : .177));
+    const steps=left ? [[.34,1],[.56,.44],[.82,.12],[1,0]] : [[.34,1],[.48,.82],[.72,.44],[.82,.08],[1,0]];
     let x=0;
     for(const [u,h] of steps) {
       const end=round(span*u), y=-lip-round((top-lip)*h);
+      if(end<=x)continue;
+      // The seam turns down the face to meet the next shelf. Keep moss
+      // on the flat tops, so a narrow step cannot leave a hanging dot.
       box(c,'#01030a',x,y,end-x,-y);
-      box(c,'#122a47',x,y,end-x,1);
+      box(c,'#050b17',max(x,end-3),y,min(end-x,3),-y);
+      box(c,'#0b162e',end-1,y,1,-y);
+      box(c,'#122a47',x,y,end-x);
       box(c,'#0b162e',x,y+1,end-x,2);
-      box(c,'#0f213d',end-1,y,1,-y);
-      for(let j=x+1;j<end-1;j+=3) {
+      for(let j=x+1;j+2<end;j+=4) {
         const moss=int(0,2);
-        box(c,pick(['#0c2d3e','#0c4047','#0b2237']),j,y-moss,2,moss+1);
-        if(rng()>.54)box(c,'#257272',j,y-moss,2);
-        if(rng()>.73)box(c,'#104354',j,y+1,1,int(2,6));
+        box(c,pick(['#0c2d3e','#0c4047','#0b2237']),j,y-moss,3,moss+1);
+        if(moss>0)box(c,'#1b5758',j,y-moss,2);
       }
       if(end-x>12)reed(c,end-6,y,1,int(8,14),false);
       x=end;
     }
-    // Broken mineral seams on the inward facing rock. The rest is black.
-    for(let i=0;i<5;i++){
-      const y=-int(1,lip),start=int(1,max(2,span-8));
-      box(c,'#0a1526',start,y,int(1,6));
-    }
     if(!left) {
-      reed(c,span-6,-lip,1,compact?12:17,true);
-      if(flanked)reed(c,span-16,-lip,-1,11,true);
+      const ledgeY=-lip-round((top-lip)*.44);
+      reed(c,round(span*.61),ledgeY,-1,compact?9:12,true);
+      reed(c,span-4,-lip,1,9,false);
     }
     c.restore();
   }
@@ -528,15 +557,20 @@
   function sedge(c, x, base, h, side, front) {
     const inks=front ? ['#020718','#091932','#132a43','#1f5060']
                      : ['#050d20','#09152c','#0b1e37','#102948'];
+    // Blades taper away from a common foot. Even the shortest side
+    // shoots always rise above the bank, never down into the reflection.
     for(let i=-2;i<=2;i++) {
-      const root=x+i, tip=root+side*(3+i*3);
-      const top=base-h+int(0,5)+i*i;
-      const elbow=top+round(h*.34);
-      const knee=round((root*3+tip)/4);
-      path(c,inks[0],[root,base,root,elbow,knee,top+2,tip,top]);
-      path(c,inks[1],[root+1,base,root+1,elbow,knee+1,top+2,tip,top]);
-      path(c,inks[2],[root,elbow,knee,top+2,tip,top]);
-      if(i===0 || i===2)box(c,inks[3],tip,top,2);
+      const root=x+i, lean=side*(2+i*3);
+      const length=max(3,h-int(0,3)-i*i);
+      let prev=root;
+      for(let j=0;j<length;j++) {
+        const u=(j+1)/length;
+        const dx=root+round(lean*u*u*u);
+        const ink=u>.86?inks[i%2===0?3:2]:inks[1];
+        if(u<.62)box(c,inks[0],dx-side,base-j);
+        box(c,ink,min(dx,prev),base-j,abs(dx-prev)+1);
+        prev=dx;
+      }
     }
   }
   function shallows() {
@@ -547,13 +581,13 @@
         sedge(bank,side===1?x:W-x,water-2,h,side,false);
       }
     }
-    sedge(reeds,birdX-19,water-1,22,1,true);
-    sedge(reeds,birdX-12,water-1,7,1,true);
-    sedge(reeds,pondX+19,water-1,26,-1,true);
-    sedge(reeds,pondX+23,water-1,13,-1,true);
+    sedge(reeds,birdX-20,water-1,13,-1,true);
+    sedge(reeds,birdX-13,water-1,8,-1,true);
+    const outerPad=flowers.at(-1);
+    sedge(reeds,outerPad.x+16,water-1,18,-1,true);
     if(flanked) {
-      reed(reeds,birdX+27,water-1,-1,10,false);
-      reed(reeds,pondX-26,water-1,1,12,false);
+      reed(reeds,birdX+25,water-1,-1,10,false);
+      reed(reeds,flowers[0].x-19,water-1,1,10,false);
     }
     // Light is anchored to the pool, not the moving animal sprites.
     // Ripples and the screen-space shimmer both use this same falloff.
@@ -588,60 +622,78 @@
     const gaze=scene.gaze;
     const bend=round(1.2*sin(t*.66)+.5*sin(t*1.46)+mouse.lookX+gaze*.54);
     const nod=round(1.05*cos(t*.66)+.65*sin(t*.92)+mouse.lookY+gaze);
-    const top=-56+nod;
-    // The back leg bends away from the weight-bearing front leg.
-    path(c,'#1b3554',[-3,-21,-4,-13,-6,-5,-6,0]);
-    path(c,'#255066',[3,-22,4,-14,3,-1]);
-    box(c,'#346678',4,-14,1,2);
-    box(c,'#152f50',-4,-13,2);
-    // Tail and wing. Broad planes first, then isolated blue edge pixels.
-    shape(c,dark,[-23,-16,-11,-29,-5,-31,5,-31,10,-26,7,-20,1,-18,-7,-19,-10,-20]);
-    shape(c,blue,[-20,-18,-15,-25,-9,-30,-4,-32,4,-33,11,-37,12,-27,8,-22,4,-20,-2,-20,-10,-22]);
-    shape(c,shadow,[-23,-16,-13,-26,-8,-29,-1,-31,5,-29,2,-24,-6,-20,-12,-20]);
-    shape(c,'#16284f',[-22,-15,-15,-24,-9,-29,-1,-31,4,-29,-2,-26,-8,-24,-16,-19]);
-    shape(c,skyBlue,[-17,-23,-11,-29,-5,-32,3,-33,5,-31,-4,-30,-10,-27]);
-    path(c,blue,[-15,-25,-10,-30,-4,-32,3,-33,8,-35]);
-    // Water catches the underside, leaving the back against the dark wall.
-    path(c,ice,[-18,-18,-11,-21,-8,-21]);
-    path(c,ice,[-8,-20,-2,-19,2,-19,7,-21]);
-    path(c,'#233d70',[-18,-19,-10,-25,-6,-26]);
-    path(c,blue,[-16,-18,-8,-23,-5,-23]);
-    path(c,blue,[-20,-15,-14,-18,-11,-18]);
-    path(c,'#284971',[-11,-19,-4,-21,0,-24]);
-    shape(c,skyBlue,[4,-33,9,-36,12,-33,11,-28,8,-23,4,-20,6,-26]);
-    path(c,ice,[11,-31,10,-26,7,-22,5,-21]);
-    // S-shaped neck, defined by the left and right contour on each row.
-    const edge=[[0,6,13],[3,2,10],[5,0,7],[8,-1,5],[11,-1,4],[14,0,5],[18,3,8],[20,3,9],[23,2,9],[26,-1,8],[28,-2,6],[30,-1,4]];
-    for(let j=1;j<edge.length;j++) {
-      const [y0,l0,r0]=edge[j-1], [y1,l1,r1]=edge[j];
-      const length=30-nod;
-      for(let rowIndex=round(y0*length/30);rowIndex<round(y1*length/30);rowIndex++) {
-        const y=rowIndex*30/length;
-        const a=(y-y0)/(y1-y0);
-        const dx=4+round(bend*(1-y/30)-sin(PI*y/30)*gaze*.24);
-        const l=dx+round(l0+(l1-l0)*a), r=dx+round(r0+(r1-r0)*a);
-        const row=top+rowIndex;
-        box(c,blue,l,row,r-l);
-        box(c,skyBlue,l+1,row,r-l-1);
-        box(c,y<13 ? skyBlue : ice,r-2,row,2);
-        if(y<10 || y>20)box(c,y<10 ? ice : white,r,row);
-        if(y>23)box(c,'#1b3258',l,row,3);
-      }
+    const top=-55+nod;
+    // Keep both feet in the first water row. The rear hock leans back.
+    path(c,'#1c3b55',[-4,-21,-4,-13,-6,-4,-6,1]);
+    path(c,'#295069',[3,-21,4,-13,3,-5,3,1]);
+    box(c,'#386783',4,-14,1,2);
+    box(c,'#1c3b55',-5,-13,2);
+    // Taper the folded primaries. Each step of the leading edge meets
+    // the next feather instead of ending in individual bright pixels.
+    shape(c,dark,[-22,-15,-16,-24,-8,-30,1,-32,9,-36,12,-33,11,-25,
+      8,-21,3,-18,-4,-18,-11,-20]);
+    shape(c,blue,[-21,-16,-15,-24,-9,-30,-3,-32,4,-33,10,-36,12,-32,
+      11,-26,8,-22,4,-19,-3,-19,-11,-21]);
+    shape(c,skyBlue,[-17,-22,-13,-27,-7,-31,-2,-32,5,-33,9,-35,10,-29,
+      6,-23,1,-21,-5,-22,-8,-25]);
+    shape(c,shadow,[-22,-15,-15,-23,-10,-27,-5,-29,2,-30,4,-28,
+      2,-24,-3,-21,-10,-20]);
+    shape(c,blue,[-17,-21,-12,-26,-7,-29,-1,-30,2,-29,-3,-26,-9,-25]);
+    path(c,'#274971',[-15,-24,-10,-28,-5,-30,0,-31]);
+    path(c,'#203b64',[-19,-18,-13,-22,-8,-24,-5,-24]);
+    path(c,'#1a355a',[-18,-17,-11,-20,-6,-21,-3,-23]);
+    path(c,'#2b506e',[-9,-20,-5,-19,2,-19,7,-21]);
+    path(c,ice,[7,-21,10,-25,11,-29]);
+    // Interpolate continuous edges, then snap once per scanline.
+    // The upper end follows the skull, the lower end stays on the breast.
+    const length=-top-26;
+    const edges=u=>{
+      const ease=smooth(u);
+      const neck=13+bend+(8-13-bend)*ease
+        -7*sin(PI*u*1.93)*sin(PI*(.17+.83*u))*(1-u*.42)
+        -gaze*.34*sin(PI*u)*(1-smooth(clamp((u-.55)/.4)));
+      const width=4.6+2.4*(1-smooth(clamp(u*3)))+4.4*smooth(clamp((u-.50)*2));
+      return [round(neck-width/2),round(neck+width/2)];
+    };
+    // Reject one-row notches caused by rounding at the two bends.
+    const median=(a,b,c)=>clamp(b,min(a,c),max(a,c));
+    let prev=edges(0), row=prev;
+    for(let j=0;j<=length;j++) {
+      const u=j/length, y=top+j;
+      const next=edges(min(1,(j+1)/length));
+      const l=median(prev[0],row[0],next[0]), r=median(prev[1],row[1],next[1]);
+      prev=row;
+      row=next;
+      box(c,blue,l,y,r-l+1);
+      box(c,skyBlue,l+1,y,r-l);
+      box(c,ice,r-1,y,2);
+      if(u>.36 && u<.83)box(c,white,r,y);
     }
+    // A short tapered breast joins the last neck row to the belly.
+    shape(c,skyBlue,[5,-28,11,-27,9,-24,6,-22,3,-22]);
+    path(c,ice,[12,-26,10,-23,7,-21,5,-20]);
     c.translate(bend,top);
-    // Crests trail left; the beak tapers to a single square.
-    path(c,skyBlue,[-8,2,-3,-1,3,-2,10,-2]);
-    path(c,'#254364',[-6,6,0,2,5,1,8,0]);
-    path(c,blue,[1,-5,4,-3,11,-2]);
-    shape(c,skyBlue,[4,2,8,-3,14,-4,18,-3,21,0,20,3,15,5,10,4]);
-    shape(c,ice,[7,0,11,-4,16,-4,20,-1,19,1,12,0]);
-    path(c,shadow,[5,1,11,0,15,0,20,1]);
+    path(c,skyBlue,[-7,2,-3,0,2,-1,9,-1]);
+    path(c,blue,[-5,5,0,2,6,1,10,0]);
+    shape(c,skyBlue,[5,2,8,-2,12,-4,16,-4,20,-1,21,2,16,4,10,4]);
+    shape(c,ice,[7,0,11,-3,13,-4,16,-4,20,-1,19,1,12,0]);
+    path(c,shadow,[5,1,10,0,15,0,19,1]);
     box(c,dark,14,-1,4,3);
-    if(t%6.6<6.43)box(c,'#e0bf78',15,0,2,1);
-    const tip=5+round(mouse.lookY+gaze*.72);
-    shape(c,'#243957',[19,0,26,1,36,tip,22,3,19,3]);
-    path(c,'#456783',[20,0,24,0,36,tip]);
+    if(t%6.6<6.43)box(c,'#e0bf78',15,0,2);
+    // The upper and lower mandibular edges taper to the same tip, even
+    // when looking upward. Leave a clear gap before the guiding light.
+    const beak=clamp(5+round(mouse.lookY+gaze*.64),0,10);
+    const reach=flanked ? min(35,margin-birdX-bend-10) : 35;
+    for(let i=19;i<=reach;i++){
+      const u=(i-19)/(reach-19);
+      const y=round(beak*u), bottom=round(beak*u+3*(1-u));
+      box(c,'#273c5c',i,y,1,1+bottom-y);
+      box(c,'#486b87',i,y);
+    }
     box(c,'#385572',18,1,3);
+    const lightX=reach+5+round(1.2*sin(t*.7));
+    const lightY=beak+round(1.6*cos(t*1.2)+gaze*.22);
+    mote(c,lightX,lightY,true,.98+.05*sin(t*2));
     c.restore();
   }
 
@@ -651,7 +703,7 @@
   function steer(t,dt) {
     const travel=flanked ? 1 : .64;
     const lift=travel*scene.flight;
-    const {moonX,moonY,radius,horizon}=distanceView;
+    const {moonX,moonY,radius}=distanceView;
     const left=flanked ? W-margin+16 : 16;
     const sway=sin(.88*t);
     const route=pondX+travel*scene.drift-8*sway+2*sin(.11*lift);
@@ -664,9 +716,9 @@
     // A tangent parabola stays outside the circle without a sharp corner
     // at either side. Leave space for the upstroke and the hover cycle.
     const clearance=radius+21;
-    // The ridge hides the rest of a setting moon. Keep the corridor open
-    // on a reverse scroll, even after the disc has disappeared behind it.
-    const floorY=min(horizon+28,moonY+scene.moonOffset+clearance-(x-moonX)**2/(2*clearance));
+    // Track the actual disc even on ultrawide screens, where the radius
+    // grows faster than the height of the background hills.
+    const floorY=min(water-28,moonY+scene.moonOffset+clearance-(x-moonX)**2/(2*clearance));
     const gap=floorY-altitude;
     const detour=max(0,gap)+max(0,8-abs(gap))**2/32;
     const bob=2.6*sin(1.63*t)+1.4*cos(.82*t);
@@ -691,7 +743,7 @@
     // view. The head moves in front of the abdomen as the insect turns.
     const side=sin(fly.turn*PI/2), front=cos(fly.turn*PI/2);
     const head=round(4*side), nose=-round(fly.tilt*4);
-    const tail=round(-6*side), drop=round(1+6*fly.tilt-front*3);
+    const tail=round(-6*side), drop=round(1+5*fly.tilt+front*3);
     const pulse=.5+.5*sin(t*2.3-.6);
     const phase=16*t+.7*sin(t*2.5);
     halo(c,tail,drop,16+3*pulse,'#f6b64821');
@@ -702,8 +754,8 @@
       const a=phase+(near ? 0 : .32);
       const stroke=.5+.5*sin(a+.19*sin(a));
       const reach=near ? 11 : 8;
-      const dx=reach*(-side*(.98-.5*stroke)+(near ? 1 : -1)*front*.86);
-      const dy=-reach*(.12+.65*stroke)-(near ? 1 : 4);
+      const dx=reach*(-side*(.94-.53*stroke)+(near ? 1 : -1)*front*.92);
+      const dy=-reach*(.22+.61*stroke)-(near ? 1 : 4-3*front);
       // Measure width perpendicular to the spar, even as it crosses vertical.
       const length=Math.hypot(dx,dy);
       const point=(u,v)=>[round(dx*u-v*dy/length),round(dy*u+v*dx/length)-1];
@@ -716,12 +768,13 @@
       line(c,near ? '#8bc8ca' : '#55849b',...point(.92,rim),...point(.49,rim));
     }
     wing(false);
+    // Symmetric stepped lantern stays visibly attached during a turn.
     box(c,'#bf7e41',tail-3,drop-1,7,3);
     box(c,'#d89c47',tail-2,drop-2,5,5);
-    box(c,'#eabd63',tail-1,drop-3,3,6);
+    box(c,'#eabd63',tail-1,drop-3,3,7);
     c.globalAlpha=.38+.62*pulse;
     box(c,'#ffe49a',tail-2,drop-1,5,3);
-    box(c,'#fff3bc',tail-1,drop-2,3,3);
+    box(c,'#fff3bc',tail-1,drop-2,3,4);
     c.globalAlpha=1;
     box(c,'#29385b',-3,-2,7,5);
     box(c,'#3c5978',-2,-3,5,2);
@@ -739,16 +792,17 @@
   function lily(c,x,y,t,size) {
     const float=round(.54*sin(t*.9+x));
     y+=float;
-    const r=size?12:7;
-    box(c,'#0d3b55',x-r,y,2*r,2);
-    box(c,'#195963',x-r+2,y-1,2*r-6);
-    box(c,'#327c7f',x-r+1,y,5);
-    box(c,'#18314f',x+2,y+1,3);
+    const r=size?10:6;
+    box(c,'#0d3b55',x-r,y,2*r+1);
+    box(c,'#12354d',x-r+2,y+1,2*r-3);
+    box(c,'#195963',x-r+2,y-1,2*r-3);
+    box(c,'#327c7f',x-r+1,y,round(r*.55));
+    box(c,'#0d3b55',x+3,y-1,2);
     const colors={s:'#3b2e5e',p:'#794074',m:'#a85e96',l:'#de96b8',c:'#f9cfa0'};
     if(size) {
       sprite(c,x-7,y-10,[
         '.......l.......','......lml......','..m...mpm...m..','..lmp.mpm.pml..',
-        '...mmpmcmpmm...','l..pmmcccmmp..l','.lmpppmlmpppml.','..mmmmpppmmmm..',
+        '...mmpmcmpmm...','.l.pmmcccmmp.l.','.lmpppmlmpppml.','..mmmmpppmmmm..',
         '....pspppsp....','......sss......'
       ],colors);
     } else {
@@ -918,14 +972,26 @@
     }
   }
 
+  // Quantise one quadrant of a flattened ellipse; reflect every run
+  // around the same centre. Fade the extremes into the water.
   function ring(c,x,y,age,radius,color) {
     const r=round(radius*(.18+.82*age));
-    c.globalAlpha=sin(PI*age)*.53;
-    for(const s of [1,-1]) {
-      const offset=round(r*.19);
-      box(c,color,x-round(r*.44),y+s*offset,round(r*.8));
-      box(c,color,x+s*round(r*.8)-1,y,3);
-      if(r>9)box(c,color,x+s*round(.67*r)-2,y+s*(offset-1),4);
+    const h=max(1,round(r*.16));
+    const alpha=sin(PI*age)*.43;
+    let prev=r;
+    for(let dy=0;dy<=h;dy++) {
+      const edge=dy===h?0:round(r*Math.sqrt(1-((dy+.5)/h)**2));
+      c.globalAlpha=alpha*(.54+.46*dy/h);
+      for(let s=dy?-1:1;s<=1;s+=2) {
+        const row=y+s*dy;
+        if(row<water)continue;
+        if(!edge)box(c,color,x-prev,row,2*prev+1);
+        else {
+          box(c,color,x-prev,row,prev-edge+1);
+          box(c,color,x+edge,row,prev-edge+1);
+        }
+      }
+      prev=edge;
     }
     c.globalAlpha=1;
   }
@@ -937,6 +1003,23 @@
     mouse.lookX+=(clamp(dx/8,-2.4,2.4)*proximity-mouse.lookX)*.14;
     mouse.lookY+=(clamp(dy/6,-2.6,3.8)*proximity-mouse.lookY)*.14;
     backdrop(frame,t);
+    // Ambient specks stay behind the silhouettes. Leave the sky, moon
+    // and flight corridor quiet, and fade glints before they appear.
+    for (const f of fireflies) {
+      const a=t*f.speed+f.phase;
+      const x=f.x+3*cos(a), y=f.y-scene.depth*f.speed*10+2*sin(a*1.5);
+      const phase=.5+.5*sin(2*a);
+      const lunar=Math.hypot(x-distanceView.moonX,y-distanceView.moonY-scene.moonOffset);
+      const tower=Math.hypot(x-distanceView.towerX,y-distanceView.towerY+10);
+      const bird=Math.hypot(x-birdX,(y-water+27)*1.5);
+      const fade=clamp((lunar-distanceView.radius-4)/9)*clamp((tower-15)/8)
+        *clamp((Math.hypot(x-fly.x,y-fly.y)-16)/12)*clamp((bird-21)/10)
+        *clamp((y-min(285,H)*.36+scene.depth*17)/10);
+      if(fade<.02)continue;
+      frame.globalAlpha=fade*phase*phase*(.37+scene.motes*.55);
+      mote(frame,x,y,f.warm,.97);
+    }
+    frame.globalAlpha=1;
     frame.drawImage(bank.canvas,0,0);
     heron(frame,t);
     firefly(frame,t);
@@ -950,28 +1033,6 @@
     frame.drawImage(poolLight.canvas,0,0);
     frame.restore();
     frame.drawImage(reeds.canvas,0,0);
-    for (const f of fireflies) {
-      const a=t*f.speed+f.phase;
-      const rise=scene.depth*f.speed*12;
-      mote(frame,f.x+4*cos(a),f.y-rise+2*sin(a*1.5),f.warm,sin(2*a));
-    }
-    if(scene.motes>0) {
-      for(const side of [1,-1]) {
-        const edge=flanked?margin:W*.38;
-        for(let j=0;j<10;j++) {
-          const a=j*4.25+t*.34+side*1.5;
-          const x=(.12+(j*.382%1)*.8)*edge+sin(a)*4;
-          const height=(j*.617+.15)%1;
-          const y=water*(.18+.72*height)+3*sin(a*.7);
-          const flicker=sin(a*1.6);
-          frame.globalAlpha=scene.motes*min(1,height*12,(1-height)*12);
-          if(flicker>-.18)mote(frame,side>0?x:W-x,y,j%3===0,flicker);
-        }
-      }
-      frame.globalAlpha=1;
-    }
-    mote(frame,birdX+39+2*sin(t*.7)-abs(scene.gaze)*.52,
-      water-52+2*cos(t*1.2)+scene.gaze*3.2,true,.964+.065*sin(t*2));
     const pixels=frame.getImageData(0,0,W,H);
     bounce(pixels.data);
     if(mouse.energy>.03)rimLight(pixels.data);
@@ -1085,14 +1146,19 @@
       overhang(canopy,side);
       ledge(bank,side);
     }
-    flowers=[{x:flanked ? W-round(margin*.7) : round(W*.696),y:water-2,main:true}];
-    if(flanked)flowers.push({x:W-round(margin*.48),y:water-3,main:false});
-    reed(bank,flanked ? round(margin*.22) : round(W*.093),water-1,1,12,true);
-    for(let i=0;i<(compact?10:20);i++){
-      const x=int(9,W-10);
-      const y=int(round(H*.16),water-6);
-      if(y>H*.19 && y<H*.6 && abs(x-W/2)<W*(compact ? .45 : .31))continue;
-      fireflies.push({x,y,phase:rng()*PI*2,speed:.23+rng()*.35,warm:rng()<.37});
+    const flowerX=flanked ? W-round(margin*.71) : round(W*.696);
+    flowers=[{x:flowerX,y:water-2,main:true}];
+    if(flanked)flowers.push({x:flowerX+max(19,round(margin*.23)),y:water-3,main:false});
+    if(!flanked)reed(bank,round(W*.093),water-1,1,12,true);
+    for(const side of [1,-1]) {
+      const span=flanked?margin:round(W*.45);
+      for(let i=0;i<(compact?2:4);i++) {
+        const u=round(span*(.16+.2*i));
+        const x=side===1?u:W-1-u;
+        const y=water-[25,83,45,68][(i+(side===1?0:1))%4];
+        if(!flanked && y<water-74)continue;
+        fireflies.push({x,y,phase:rng()*PI*2,speed:.27+rng()*.24,warm:i===1});
+      }
     }
     shallows();
     measure();

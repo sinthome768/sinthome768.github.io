@@ -494,7 +494,9 @@ a.entry:hover, .address:hover { color: var(--gold); }
   .world {
     position: absolute;
     height: var(--pool);
-    mask-image: linear-gradient(#000 90%, transparent);
+    /* Leave the two gutters outside the mobile frame clear of rock edges. */
+    clip-path: inset(var(--top) 12px 0);
+    mask-image: linear-gradient(#0005 30%, #000 53%, #000 90%, transparent);
   }
   .phosphor { display: none; }
   body {

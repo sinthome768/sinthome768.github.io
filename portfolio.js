@@ -228,22 +228,17 @@ function showProject(gallery) {
 }
 
 function workHeading(work, id) {
-  const headline = element('div', '', 'headline');
   const name = element('h3', work.title);
   if (zh && id === 'attic') name.className = 'han-title';
   name.id = id + '-title';
-  const month = element('time', work.date.replace('-', '.'));
-  month.dateTime = work.date;
-  month.title = zh ? '制作时间' : 'Production date';
-  headline.append(name, month);
-  return headline;
+  return name;
 }
 
-function addProject(id, project, index) {
+function addProject(id, project) {
   const article = element('article');
   article.id = id;
-  const headline = workHeading(project, id);
-  article.setAttribute('aria-labelledby', id + '-title');
+  const heading = workHeading(project, id);
+  article.setAttribute('aria-labelledby', heading.id);
 
   const url = siteLink(id);
   const details = linkButton(zh ? '查看详情' : 'View Details', url, true);
@@ -262,16 +257,11 @@ function addProject(id, project, index) {
   actions.append(details, linkButton(zh ? '观看视频' : 'Watch video', video));
   if (project.play) actions.append(linkButton('itch.io', project.play));
 
-  const number = element('span', String(index + 1).padStart(2, '0'), 'number');
-  number.setAttribute('aria-hidden', 'true');
-  headline.prepend(number);
-  const meta = element('div', '', 'spec');
-  meta.append(element('span', project.genre), element('span', project.tools));
   const contribution = element('div', '', 'contribution');
   const role = element('strong', project.role);
   role.prepend(pixelIcon(id));
   contribution.append(role, element('p', project.contribution));
-  article.append(cover, headline, meta, element('p', project.idea, 'idea'), contribution, actions);
+  article.append(cover, heading, element('p', project.idea, 'idea'), contribution, actions);
   document.querySelector('#projects').append(article);
 }
 
@@ -374,7 +364,7 @@ function render() {
     main.querySelector('.role').prepend(pixelIcon('pad'));
     const markers = ['cartridge', 'stick', 'person', 'chain', 'mail'];
     main.querySelectorAll('h2').forEach((h,i) => h.prepend(pixelIcon(markers[i])));
-    Object.keys(projects).forEach((id,i) => addProject(id, translatedProject(id), i));
+    Object.keys(projects).forEach(id => addProject(id, translatedProject(id)));
     otherGames.forEach(game => addGame(zh ? {...game, ...chinese.games[game.id]} : game));
     const about = main.querySelector('#about');
     for (const item of (zh ? chinese : profile).bio) {

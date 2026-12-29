@@ -31,7 +31,6 @@ const otherGames = [
   {
     id: 'guitar',
     title: 'Guitar Producer',
-    date: '2024-10',
     description: 'Build guitars on a retro desktop. Hire workers, research new models and turn a small workshop into a cosmic guitar factory.',
     label: 'itch.io',
     url: 'https://sinthome579.itch.io/guitar-producer'
@@ -41,10 +40,7 @@ const otherGames = [
 const projects = {
   connection: {
     title: 'The Last Connection',
-    genre: 'First-person puzzle',
     role: 'Solo developer',
-    tools: 'Godot, Blender',
-    date: '2026-08',
     idea: 'Draw a line between two objects of the same color and both disappear. As you move through the museum, a new viewpoint can reveal a connection that seemed impossible.',
     contribution: 'I built the game independently, from puzzle and level design to programming and 3D modeling.',
     video: '6RLGfjEpybQ',
@@ -56,10 +52,7 @@ const projects = {
   },
   attic: {
     title: 'Faded Attic',
-    genre: 'Roguelike deckbuilder',
     role: 'Systems designer & programmer',
-    tools: 'Unity',
-    date: '2025-11',
     idea: 'Rebuild a doll as you climb through an attic. A card picks the action, but swapping the doll’s arm or fist can change how many times a punch lands.',
     contribution: 'On a two-person team, I designed the equipment system and 36 items, programmed gameplay features and built an automated balance testing tool.',
     video: 'TVitARwiEUc',
@@ -71,10 +64,7 @@ const projects = {
   },
   walk: {
     title: 'Walk Alone',
-    genre: 'Exploration puzzle',
     role: 'Level designer & programmer',
-    tools: 'Godot',
-    date: '2026-03',
     idea: 'Guide a robot through a dark maze. Touching a green block protects you from radiation for a few seconds. Switching to blue lets you pass through barriers, at the cost of that protection.',
     contribution: 'I worked with one teammate. I designed the three color abilities, programmed the first prototype and built puzzles around when to switch between abilities.',
     video: 'f24iTsgZMzY',
@@ -85,10 +75,7 @@ const projects = {
   },
   sentia: {
     title: 'SENTIA',
-    genre: 'VR smart home',
     role: 'Interaction developer',
-    tools: 'Unity VR',
-    date: '2026-03',
     idea: 'Spend an evening and the following morning in a virtual apartment. Tell the assistant what you want to do and it coordinates the devices in each room.',
     contribution: 'On a five-person team, I built the bedroom and guided tour. I also reworked interactions in the bedroom, game room and bathroom and connected all three rooms to the assistant.',
     video: 'ZT5_clCiXgM',

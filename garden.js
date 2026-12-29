@@ -42,15 +42,6 @@
       return min(end,section ? section.getBoundingClientRect().top+scrollY-inset : end);
     });
     targetY=scrollY;
-    // Below the mobile cover only the thin outer margins remain visible.
-    // Continue the same light along them without animating offscreen canvas.
-    if(!projectPage && !flanked && !reduced.matches) {
-      const bands=stops.map((stop,i)=>{
-        const color=stop.slice(1,4).map((v,j)=>round(v*.33)+[1,2,9][j]);
-        return 'rgb('+color.join(' ')+') '+round(heights[i]+innerHeight*.54)+'px';
-      });
-      document.body.style.setProperty('--shore','linear-gradient('+bands.join(',')+')');
-    } else document.body.style.removeProperty('--shore');
   }
   function advance(dt, instant=false) {
     // Limits are in native pixels per second, independent of the input
@@ -192,9 +183,11 @@
       for(let y=0;y<horizon+25;y++) {
         const a=clamp(1-(horizon+6-y)/(flanked ? 66 : 47));
         const d=matrix[(u%4)+4*(y%4)]/16;
-        const ink=tones[floor(9*a*a*depth+d)];
-        box(haze,ink,u,y);
-        if(flanked)box(haze,ink,W-1-u,y);
+        const level=9*a*a*depth;
+        // Lift the whole band of sky behind the roof without tracing its edges.
+        const lift=flanked ? 1.65*sin(PI*a) : 0;
+        box(haze,tones[floor(level+lift+d)],u,y);
+        if(flanked)box(haze,tones[floor(level+d)],W-1-u,y);
       }
     }
     // Keep pinpricks of starlight out of the architecture and lunar path.
@@ -205,7 +198,6 @@
       box(haze,pick(['#0e1d35','#152947','#244060']),x,y);
     }
 
-    halo(haze,towerX,towerY-18,35,'#5389bb4d');
     // Draw the disc one horizontal pixel run at a time.
     halo(moon,moonX,moonY,4.1*radius,'#88b2ee35');
     halo(moon,moonX,moonY,2.2*radius,'#f8d99940');
@@ -223,108 +215,67 @@
       box(hills,'#597ba067',x+7,y-2,round(w*.28));
     }
     // Two ridgelines, a silhouette of the old bridge, and a close treeline.
-    function range(points,ink,lit) {
-      let prev=0;
+    function range(points,ink) {
       for(let j=1;j<points.length;j++) {
         const [a,base]=points[j-1], [b,peak]=points[j];
         const start=round(W*a),end=round(W*b);
         for(let x=start;x<end;x++) {
-          const y=horizon+round(base+(peak-base)*(x-start)/max(1,end-start)+.7*sin(x*.57));
+          const y=horizon+round(base+(peak-base)*(x-start)/max(1,end-start));
           box(hills,ink,x,y,1,water-y);
-          if(lit && (x<moonX ? peak>base : peak<base)) {
-            box(hills,lit,x,y,1,1+abs(y-prev)%3);
-          }
-          prev=y;
         }
       }
     }
     range([[0,-18],[.08,-4],[.13,-15],[.19,2],[.23,-6],[.35,1],[.46,-11],
       [.58,-3],[.73,-12],[.8,1],[.85,-7],[.9,2],[.968,-16],[1,-5]],
-      '#1e395f','#385676');
+      '#1e395f');
     range([[0,12],[.05,3],[.12,12],[.22,4],[.4,15],[.7,7],[.81,13],
       [.88,5],[.946,12],[1,1]],'#122948');
-    function pine(c,x,y,h,ink) {
-      box(c,ink,x,y-h,1,h);
-      for(let k=2;k<h-1;k++) {
-        const r=round(k*.19+(k%4)*.24);
-        box(c,ink,x-r,y-h+k,2*r+1);
-        if(k%4===3)box(c,ink,x-r-1,y-h+k+1,2*r+3);
+    // Each tree uses the same nine-pixel silhouette, including the trunk.
+    const fir=[0,1,2,1,2,3,1,2,3,4,0,0];
+    function forest(first,last,step,ground) {
+      const ink='#040b1b';
+      for(let x=first;x<last;x+=step) {
+        fir.forEach((r,i)=>box(wood,ink,x-r,ground-fir.length+i,2*r+1));
       }
-    }
-    for(let x=0;x<W;x+=int(2,5)) {
-      const y=horizon+21+round(4*sin(x*.12)+3*sin(x*.23));
-      box(hills,'#0b1d39',x,y,6,water-y);
-      pine(hills,x,y+1,int(4,12),'#0b1d39');
+      box(wood,ink,first-step,ground,last-first+step,water-ground);
     }
 
-    // Small stone bell tower and the open arches carrying its approach.
-    halo(hills,towerX-26,towerY+10,23,'#517f9759');
-    const wall='#070e23', rim='#2c4565';
-    // Each bay has a round intrados, and the two jambs share a pier.
-    for(let x=towerX-7;x>-14;x-=16) {
+    // Solid, evenly stepped arches. A single pier separates each pair.
+    const ink='#050b1b', arch=[3,3,3,4,4,5,7];
+    const bays=max(1,floor((towerX+1-(flanked ? 14 : 9))/16));
+    const first=towerX+1-bays*16;
+    // Anchor the first complete arch in the rock. No partial openings
+    // or sky pixels between a clipped arch and the lip of the cave.
+    box(wood,ink,0,towerY,first-7,water-towerY);
+    box(wood,'#1a3452',first-7,towerY,towerX-first+1,water-towerY);
+    for(let x=towerX-7;x>=first;x-=16) {
       for(let j=0;j<16;j++) {
-        const dx=abs(j-8);
-        const h=dx>=7 ? water-towerY : 11-round(Math.sqrt(49-dx*dx));
-        box(wood,wall,x-j,towerY,1,h);
-        if(dx<7)box(wood,'#12223f',x-j,towerY+h-2,1,2);
-      }
-      box(wood,'#142742',x-1,towerY+2,1,water-towerY-2);
-      box(wood,rim,x-15,towerY,16);
-    }
-    // Centre the cap, chamber, window and sill on one column.
-    box(wood,wall,towerX-5,towerY-18,11,30);
-    box(wood,'#162844',towerX+4,towerY-16,1,11);
-    box(wood,wall,towerX-7,towerY-18,15,2);
-    box(wood,rim,towerX-6,towerY-16,13);
-    const roof=[0,0,1,1,2,3,4,5,7];
-    roof.forEach((dx,j)=>{
-      box(wood,wall,towerX-dx,towerY-27+j,2*dx+1);
-      box(wood,rim,towerX+dx,towerY-27+j);
-    });
-    box(wood,wall,towerX,towerY-31,1,6);
-    box(wood,'#516585',towerX,towerY-31,1,2);
-    box(wood,'#050c22',towerX-3,towerY-13,7,8);
-    box(wood,'#0a142c',towerX-7,towerY-5,15,7);
-    box(wood,rim,towerX-7,towerY-5,15);
-    for(let x=0;x<W;x++) {
-      const bluff=clamp((24-abs(x-towerX))/18);
-      const y=horizon+30-round((horizon+27-towerY)*bluff+2*sin(x*.09)+int(0,2));
-      box(wood,'#07142a',x,y,1,water-y);
-      if(x%4===0 && abs(x-towerX)>12)pine(wood,x,y+3,int(5,13),'#07142a');
-    }
-    // Loose silhouettes at the sides frame the open water.
-    for(const s of [1,-1]) {
-      for(let i=0;i<span*.52;i+=int(3,7)) {
-        const x=s===1 ? i : W-1-i;
-        const y=horizon+43;
-        pine(wood,x,y,int(13,29)+round(17*(1-i/(span*.52))),'#030b1a');
+        const depth=arch[abs(j-8)] ?? water-towerY;
+        box(wood,ink,x-j,towerY,1,depth);
       }
     }
-    // Fade the tree bases into shadow before the foreground takes over,
-    // including on portrait tablets where the shore is much farther down.
-    const shade=wood.createLinearGradient(0,horizon+23,0,horizon+43);
-    shade.addColorStop(0,'#02040e00');
-    shade.addColorStop(1,'#02040e');
-    box(wood,shade,0,horizon+23,W,water-horizon-23);
-    if(flanked) {
-      // In shallow viewports, let the foot of the viaduct recede into
-      // the forest before a rising crest can touch one of its piers.
-      const end=water-67;
-      if(end<horizon+43) {
-        const start=max(towerY+9,end-18);
-        // Break up the horizontal edge of the haze with a low tree line.
-        for(let x=3;x<span;x+=int(3,6)) {
-          const height=min(end-towerY-7,int(5,12)+round(2*sin(x*.17)));
-          pine(wood,x,end,height,'#050d20');
-        }
-        const shadow=wood.createLinearGradient(0,start,0,end);
-        shadow.addColorStop(0,'#02040e00');
-        shadow.addColorStop(1,'#02040e');
-        box(wood,shadow,0,start,span+2,water-start);
-      }
+    // Roof, chamber and foot share one silhouette, with no edge lighting.
+    for(let r=0;r<=7;r++)box(wood,ink,towerX-r,towerY-23+r,2*r+1);
+    box(wood,ink,towerX-4,towerY-15,9,13);
+    box(wood,ink,towerX-6,towerY-2,13,water-towerY+2);
+
+    // Align a crown with the centre of each opening. Tuck the row
+    // under the bridge, leaving clear space above the bird in every pose.
+    const ground=flanked ? min(towerY+22,water-65) : towerY+22;
+    const end=flanked ? span+8 : round(W/2);
+    forest(first,end,16,ground);
+    forest(flanked ? W-span-8 : end+6,W+8,11,horizon+25);
+
+    function mist(x,w,base) {
+      const shade=wood.createLinearGradient(0,base-5,0,base+8);
+      shade.addColorStop(0,'#02040e00');
+      shade.addColorStop(1,'#02040e');
+      box(wood,shade,x,base-5,w,water-base+5);
     }
+    mist(0,end,ground);
+    mist(flanked ? W-span-8 : end,end+1,horizon+25);
     seed=previous;
-    return {haze,moon,hills,wood,view,towerX,towerY,moonX,moonY,radius,horizon,level:-1};
+    return {haze,moon,hills,wood,view,towerX,towerY,moonX,moonY,radius,horizon,ground,first,level:-1};
   }
 
   function revealValley(c) {
@@ -347,13 +298,8 @@
       const shift=round(11*(1-p));
       b.drawImage(v.wood.canvas,0,shift);
       const glow=smooth(clamp((p-.27)/.67));
-      for(const dx of [-2,0,2]) {
-        const x=v.towerX+dx,y=v.towerY-12+shift;
-        b.globalAlpha=glow;
-        box(b,'#edb578',x,y,1,5);
-        box(b,'#ffe0a4',x,y+1,1,2);
-      }
-      halo(b,v.towerX,v.towerY-10+shift,11,'#ffc76a33');
+      b.globalAlpha=glow;
+      for(const dx of [-2,0,2])box(b,'#f5cf87',v.towerX+dx,v.towerY-11+shift,1,5);
       b.globalAlpha=1;
     }
     c.globalAlpha=p;
@@ -399,7 +345,13 @@
         for(let x=0;x<limit;x+=3) {
           const u=x/limit;
           n=clamp(n+int(-3,3),-8,8);
-          const ht=round(H*(.04+.38*(1-u)**1.6))+n;
+          let ht=round(H*(.04+.38*(1-u)**1.6))+n;
+          if(flanked && side===1) {
+            // Clear all three columns of each rock step from the first
+            // arch, allowing for the eleven-pixel scroll displacement.
+            const slope=max(0,distanceView.first-8-x);
+            ht=min(ht,water-distanceView.ground-11+5*slope);
+          }
           box(c,ink,x,water-ht,3,ht);
         }
       }
@@ -456,7 +408,8 @@
         const x=xAt(u), {moonX,moonY,radius,towerX,towerY}=distanceView;
         let lift=0;
         if(flanked && abs(x-moonX)<radius+5)lift=max(0,end-moonY+radius+4);
-        if(flanked && abs(x-towerX)<12)lift=max(0,end-towerY+33);
+        if(flanked && x<towerX-7)lift=max(0,end-towerY-4);
+        if(flanked && abs(x-towerX)<12)lift=max(0,end-towerY+28);
         vines.push({x,from,to:end,lift,phase:rng()*2*PI,bright:i===1 || i===3});
         lastX=u;
       }
@@ -1012,9 +965,11 @@
       const lunar=Math.hypot(x-distanceView.moonX,y-distanceView.moonY-scene.moonOffset);
       const tower=Math.hypot(x-distanceView.towerX,y-distanceView.towerY+10);
       const bird=Math.hypot(x-birdX,(y-water+27)*1.5);
+      const bridge=clamp((distanceView.towerX+16-x)/7)*clamp((distanceView.ground+12-y)/7);
       const fade=clamp((lunar-distanceView.radius-4)/9)*clamp((tower-15)/8)
         *clamp((Math.hypot(x-fly.x,y-fly.y)-16)/12)*clamp((bird-21)/10)
-        *clamp((y-min(285,H)*.36+scene.depth*17)/10);
+        *clamp((y-min(285,H)*.36+scene.depth*17)/10)
+        *(1-bridge*smooth(clamp(scene.reveal*2)));
       if(fade<.02)continue;
       frame.globalAlpha=fade*phase*phase*(.37+scene.motes*.55);
       mote(frame,x,y,f.warm,.97);
@@ -1140,8 +1095,8 @@
     reeds=layer();
     frame=layer(true);
     atmosphere(sky);
-    farWall(ridges);
     distanceView=valley();
+    farWall(ridges);
     for(const side of [1,-1]) {
       overhang(canopy,side);
       ledge(bank,side);

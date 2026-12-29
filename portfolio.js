@@ -36,94 +36,6 @@ function drawName() {
   for (const [x,y] of marks) pen.fillRect(x,y,1,1);
 }
 
-const icons = {
-  pad: [
-    '..ccccc...ccccc..','.caaaaacccaaaaac.','caacaaaaaaaaaaaac',
-    'caacaaaaaaaagaagc','ccccccaaaaaaaaaac','caacaaaaaagaagaac',
-    'caacaaacccaaaaaac','caaaacc...ccaaaac','caacc.......ccaac',
-    '.cc...........cc.'
-  ],
-  // The four motifs come from the games' mechanics.
-  connection: [
-    '.........ccc.', '........caaac', '........cagac', '........caaac',
-    '.......c.ccc.', '......c......', '.....c.......', '....c........',
-    '.ccc.........', 'caaac........', 'cagac........', 'caaac........', '.ccc.........'
-  ],
-  attic: [
-    '...ccccccccc.', '..caaaaaaaac.', '.caaacccaaac.', '.caaccgccaac.',
-    '.caaacccaaac.', '.caaacccaaac.', '.caaacacaaac.', '.caaccaacaac.',
-    '.caaccccaaac.', '.caaaaaaaaac.', '..ccccccccc..', '.............', '.............'
-  ],
-  walk: [
-    '....ccccc....', '....caaac....', '....cagac....', '....caaac....',
-    '....ccccc....', '.............', '.............', 'ccccc...ccccc',
-    'caaac...caaac', 'caaac...caaac', 'caaac...caaac', 'ccccc...ccccc', '.............'
-  ],
-  sentia: [
-    '......c......','.....ccc.....','....ccacc....','...ccaagcc...',
-    '..ccaaagacc..','.ccaaaaaaacc.','ccccccccccccc','..caaaaaaac..',
-    '..caagggaac..','..caagagaac..','..caagagaac..','..ccccccccc..','.............'
-  ],
-  cartridge: [
-    '.ggggggggggg.','glllllllllllg','glggggggggglg','glggggggggglg',
-    'glllllllllllg','glggggggggglg','glggggggggglg','glllllllllllg',
-    'ggggggggggggg','.glllllllllg.','.glglglglglg.','.ggggggggggg.'
-  ],
-  stick: [
-    '.....ggg.....','....ggggg....','....ggggg....','.....ggg.....',
-    '......l......','......g......','......g..ggg.','..ggggggggg..',
-    '.glllllllllg.','ggggggggggggg','glllllllllllg','.ggggggggggg.'
-  ],
-  person: [
-    '.....ggg.....','....ggggg....','...gglllgg...','...gglllgg...',
-    '....glllg....','.....ggg.....','.............','...ggggggg...',
-    '..gglllllgg..','.gglllllllgg.','.glllllllllg.','.ggggggggggg.'
-  ],
-  chain: [
-    '.......gggg..','......ggllgg.','.....gg....gg','....gg.....gg',
-    '....gg.gg..gg','......gg..gg.','.....gg..gg..','..gggg.......',
-    '.gg..gggg....','gg.....gg....','gg....gg.....','.ggllgg......','..gggg.......'
-  ],
-  mail: [
-    'ggggggggggggg','gglllllllllgg','glgglllllgglg','gllgglllggllg',
-    'glllggggglllg','glllllglllllg','glllllllllllg','glllllllllllg','ggggggggggggg'
-  ],
-  moth: [
-    '.....a.....a.....','......c...c......','cc.....c.c.....cc',
-    'ccca....g....accc','.cccca..g..acccc.','.caaacacgcaacaac.',
-    '..ccccccgcccccc..','....aacgggcaa....','..acccacgcaccca..',
-    '..cacc..g..ccac..','..cc....a....cc..','..a...........a..'
-  ],
-  external: ['...ccccc','......cc','.....c.c','....c..c','...c...c','..c.....','.c......','c.......'],
-};
-function drawIcons(container=document) {
-  const palette = { g:'#ffda91', l:'#895f3b', c:'#a6e4d7', a:'#417487' };
-  for (const icon of container.querySelectorAll('canvas[data-icon]')) {
-    const rows = icons[icon.dataset.icon];
-    const colors = icon.closest('.contribution')
-      ? { ...palette, c: getComputedStyle(icon).color, a: '#213240' }
-      : palette;
-    icon.width = rows[0].length;
-    icon.height = rows.length;
-    const pen = icon.getContext('2d');
-    rows.forEach((line,y) => {
-      [...line].forEach((key,x) => {
-        if (colors[key]) {
-          pen.fillStyle = colors[key];
-          pen.fillRect(x,y,1,1);
-        }
-      });
-    });
-  }
-}
-
-function pixelIcon(key) {
-  const canvas = element('canvas');
-  canvas.dataset.icon = key;
-  canvas.setAttribute('aria-hidden', 'true');
-  return canvas;
-}
-
 function linkButton(label, url, primary=false) {
   const link = document.createElement('a');
   link.className = primary ? 'button primary' : 'button';
@@ -187,6 +99,7 @@ function showProject(gallery) {
   if (zh) {
     back.querySelector('span').textContent = '作品';
     back.setAttribute('aria-label', '返回作品列表');
+    home.textContent = '首页';
     home.setAttribute('aria-label', '回到首页');
   }
   // The Chinese covers use two compact action links in a 620-unit layout.
@@ -258,9 +171,7 @@ function addProject(id, project) {
   if (project.play) actions.append(linkButton('itch.io', project.play));
 
   const contribution = element('div', '', 'contribution');
-  const role = element('strong', project.role);
-  role.prepend(pixelIcon(id));
-  contribution.append(role, element('p', project.contribution));
+  contribution.append(element('strong', project.role), element('p', project.contribution));
   article.append(cover, heading, element('p', project.idea, 'idea'), contribution, actions);
   document.querySelector('#projects').append(article);
 }
@@ -284,10 +195,7 @@ function showLinks(contents, accounts) {
     if (!account.url) continue;
     const link = linkButton('',account.url);
     link.className = 'entry';
-    const arrow = element('canvas');
-    arrow.dataset.icon = 'external';
-    arrow.setAttribute('aria-hidden','true');
-    link.append(element('strong', account.name),element('span',account.handle || account.url),arrow);
+    link.append(element('strong', account.name),element('span',account.handle || account.url));
     contents.append(link);
   }
 }
@@ -361,9 +269,6 @@ function render() {
       main.querySelectorAll('nav a').forEach((a,i) => a.textContent = ['关于','链接','联系'][i]);
       main.querySelectorAll('h2').forEach((h,i) => h.textContent = ['精选作品','其他游戏','关于我','个人主页','联系方式'][i]);
     }
-    main.querySelector('.role').prepend(pixelIcon('pad'));
-    const markers = ['cartridge', 'stick', 'person', 'chain', 'mail'];
-    main.querySelectorAll('h2').forEach((h,i) => h.prepend(pixelIcon(markers[i])));
     Object.keys(projects).forEach(id => addProject(id, translatedProject(id)));
     otherGames.forEach(game => addGame(zh ? {...game, ...chinese.games[game.id]} : game));
     const about = main.querySelector('#about');
@@ -385,13 +290,7 @@ function render() {
     if (!zh) drawName();
     document.dispatchEvent(new Event('portfolio:render'));
   }
-  drawIcons(main);
-  headerObserver.disconnect();
-  headerObserver.observe(main.querySelector('.rim'));
 }
-const headerObserver = new IntersectionObserver(([entry]) => {
-  main.querySelector('header').classList.toggle('pinned', entry.boundingClientRect.top < 0);
-});
 function switchLanguage() {
   // Keep the same board or section in view even when paragraphs reflow.
   const targets = 'section:not(#projects), #projects h2, article, .sheet';

@@ -97,8 +97,8 @@ function showProject(gallery) {
   const home = document.querySelector('.home');
   home.href = siteLink(null, '#home');
   if (zh) {
-    back.querySelector('span').textContent = '作品';
-    back.setAttribute('aria-label', '返回作品列表');
+    back.querySelector('span').textContent = '作品集';
+    back.setAttribute('aria-label', '返回作品集');
     home.textContent = '首页';
     home.setAttribute('aria-label', '回到首页');
   }

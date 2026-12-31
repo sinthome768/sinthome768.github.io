@@ -267,7 +267,7 @@ function render() {
       main.querySelector('.role').textContent = '游戏设计与开发';
       main.querySelector('.cover .button').textContent = '查看作品';
       main.querySelectorAll('nav a').forEach((a,i) => a.textContent = ['关于','链接','联系'][i]);
-      main.querySelectorAll('h2').forEach((h,i) => h.textContent = ['精选作品','其他游戏','关于我','个人主页','联系方式'][i]);
+      main.querySelectorAll('h2').forEach((h,i) => h.textContent = ['作品集','其他','关于我','个人主页','联系方式'][i]);
     }
     Object.keys(projects).forEach(id => addProject(id, translatedProject(id)));
     otherGames.forEach(game => addGame(zh ? {...game, ...chinese.games[game.id]} : game));

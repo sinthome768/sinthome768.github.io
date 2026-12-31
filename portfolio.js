@@ -84,7 +84,7 @@ wide.addEventListener('change', () => {
 function showProject(gallery) {
   const id = new URLSearchParams(location.search).get('id');
   if (!Object.hasOwn(projects, id)) {
-    location.replace(siteLink(null, '#projects'));
+    location.replace(siteLink(null, '#portfolio'));
     return;
   }
   const project = translatedProject(id);

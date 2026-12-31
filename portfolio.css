@@ -180,7 +180,7 @@ h2 {
   font: 400 clamp(2.2rem, 3.4vw, 3.35rem)/1 var(--display);
 }
 section:not(.cover, #projects) { margin-top: clamp(60px, 9svh, 92px); }
-section:target h2 { color: var(--gold); }
+section:target h2, h2:target { color: var(--gold); }
 article { --accent: #91d9d1; }
 #attic { --accent: #f3b6a5; }
 #walk { --accent: #9ae0ae; }
